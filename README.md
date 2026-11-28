@@ -18,6 +18,8 @@ The IMU definition assumes ROTATION_NONE. Confirm attitude direction on Mission 
 
 ## Build the OceanLabz bench target
 
+[Windows build and upload using the persistent ESP-IDF cache](scripts/README.md).
+
 Use ArduPilot commit caa5f0d2725b1f1ccffce2c209bc8199f9502a62 as the reference. In a Linux or WSL checkout, use the upstream build prerequisites and ESP-IDF 5.3 setup. Copy the [hardware definition](libraries/AP_HAL_ESP32/hwdef/esp32s3oceanlabzcam/hwdef.dat) into the same relative path in the upstream checkout, apply [the ESP32 startup and LED patch](patches/esp32-startup-and-leds.patch) with git apply from the upstream checkout, then run the following commands.
 
 ```bash
@@ -26,7 +28,7 @@ Use ArduPilot commit caa5f0d2725b1f1ccffce2c209bc8199f9502a62 as the reference. 
 ./waf copter
 ```
 
-The initial build flashed and started on COM15 at 115200, then stalled during parameter migration before sending a MAVLink heartbeat. The patch corrects ESP32 nonblocking semaphore ownership and adds LED notifications. Its effect on the startup stall and the LED behavior still require a rebuild and hardware verification.
+On COM15 at 115200, the patched build reaches IMU calibration and can transmit an initial MAVLink heartbeat. The board has not yet sustained telemetry or answered parameter requests during the bench test. The patch also adds onboard LED notifications. Physical LED behavior still needs verification.
 
 ## Onboard indicators
 

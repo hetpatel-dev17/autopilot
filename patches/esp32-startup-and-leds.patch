@@ -115,3 +115,39 @@ index 0000000..860e123
 +protected:
 +    bool hw_set_rgb(uint8_t red, uint8_t green, uint8_t blue) override;
 +};
+diff --git a/libraries/AP_Param/AP_Param.cpp b/libraries/AP_Param/AP_Param.cpp
+index 649d32e..a4c9d41 100644
+--- a/libraries/AP_Param/AP_Param.cpp
++++ b/libraries/AP_Param/AP_Param.cpp
+@@ -1268,6 +1268,15 @@ void AP_Param::save_sync(bool force_save, bool send_to_gcs)
+ */
+ void AP_Param::save(bool force_save)
+ {
++#if CONFIG_HAL_BOARD == HAL_BOARD_ESP32
++    // The ESP32 I/O worker cannot drain the queue until vehicle setup returns.
++    if (hal.scheduler->in_main_thread() && !hal.scheduler->is_system_initialized()) {
++        WITH_SEMAPHORE(save_sem);
++        save_sync(force_save, false);
++        return;
++    }
++#endif
++
+     struct param_save p, p2;
+     p.param = this;
+     p.force_save = force_save;
+diff --git a/libraries/AP_HAL_ESP32/Scheduler.cpp b/libraries/AP_HAL_ESP32/Scheduler.cpp
+index a17e2f5..2a7312b 100644
+--- a/libraries/AP_HAL_ESP32/Scheduler.cpp
++++ b/libraries/AP_HAL_ESP32/Scheduler.cpp
+@@ -487,9 +487,8 @@ void IRAM_ATTR Scheduler::_uart_thread(void *arg)
+     printf("%s:%d start \n", __PRETTY_FUNCTION__, __LINE__);
+ #endif
+     Scheduler *sched = (Scheduler *)arg;
+-    while (!sched->_initialized) {
+-        sched->delay_microseconds(2000);
+-    }
++    // Service UARTs during sensor initialization so the GCS can receive
++    // boot status. UARTDriver skips ports that have not been opened yet.
+ #ifdef SCHEDDEBUG
+     printf("%s:%d initialised\n", __PRETTY_FUNCTION__, __LINE__);
+ #endif
