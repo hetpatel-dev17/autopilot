@@ -1,3 +1,31 @@
+diff --git a/libraries/AP_HAL_ESP32/Scheduler.cpp b/libraries/AP_HAL_ESP32/Scheduler.cpp
+index a17e2f5..2904afe 100644
+--- a/libraries/AP_HAL_ESP32/Scheduler.cpp
++++ b/libraries/AP_HAL_ESP32/Scheduler.cpp
+@@ -453,9 +453,8 @@ void Scheduler::_storage_thread(void* arg)
+     printf("%s:%d start \n", __PRETTY_FUNCTION__, __LINE__);
+ #endif
+     Scheduler *sched = (Scheduler *)arg;
+-    while (!sched->_initialized) {
+-        sched->delay_microseconds(10000);
+-    }
++    // Storage skips polling until its backend is open. Startup modes need
++    // to persist their one-shot flags even when vehicle setup never returns.
+ #ifdef SCHEDDEBUG
+     printf("%s:%d initialised \n", __PRETTY_FUNCTION__, __LINE__);
+ #endif
+@@ -487,9 +486,8 @@ void IRAM_ATTR Scheduler::_uart_thread(void *arg)
+     printf("%s:%d start \n", __PRETTY_FUNCTION__, __LINE__);
+ #endif
+     Scheduler *sched = (Scheduler *)arg;
+-    while (!sched->_initialized) {
+-        sched->delay_microseconds(2000);
+-    }
++    // Service UARTs during sensor initialization so the GCS can receive
++    // boot status. UARTDriver skips ports that have not been opened yet.
+ #ifdef SCHEDDEBUG
+     printf("%s:%d initialised\n", __PRETTY_FUNCTION__, __LINE__);
+ #endif
 diff --git a/libraries/AP_HAL_ESP32/Semaphores.cpp b/libraries/AP_HAL_ESP32/Semaphores.cpp
 index cd4189c..bf33d18 100644
 --- a/libraries/AP_HAL_ESP32/Semaphores.cpp
@@ -135,19 +163,3 @@ index 649d32e..a4c9d41 100644
      struct param_save p, p2;
      p.param = this;
      p.force_save = force_save;
-diff --git a/libraries/AP_HAL_ESP32/Scheduler.cpp b/libraries/AP_HAL_ESP32/Scheduler.cpp
-index a17e2f5..2a7312b 100644
---- a/libraries/AP_HAL_ESP32/Scheduler.cpp
-+++ b/libraries/AP_HAL_ESP32/Scheduler.cpp
-@@ -487,9 +487,8 @@ void IRAM_ATTR Scheduler::_uart_thread(void *arg)
-     printf("%s:%d start \n", __PRETTY_FUNCTION__, __LINE__);
- #endif
-     Scheduler *sched = (Scheduler *)arg;
--    while (!sched->_initialized) {
--        sched->delay_microseconds(2000);
--    }
-+    // Service UARTs during sensor initialization so the GCS can receive
-+    // boot status. UARTDriver skips ports that have not been opened yet.
- #ifdef SCHEDDEBUG
-     printf("%s:%d initialised\n", __PRETTY_FUNCTION__, __LINE__);
- #endif
