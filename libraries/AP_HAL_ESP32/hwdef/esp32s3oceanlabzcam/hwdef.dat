@@ -1,0 +1,34 @@
+# OceanLabz dual-USB ESP32-S3 camera carrier, prototype bench target.
+# Disconnect the camera ribbon and external kit accessories before using these pins.
+# Leave the microSD slot empty. Confirm the module suffix and board revision.
+define HAL_ESP32_BOARD_NAME "esp32s3oceanlabzcam"
+
+ESP32_I2CBUS I2C_NUM_0 GPIO_NUM_16 GPIO_NUM_15 400*KHZ true false
+
+define HAL_INS_DEFAULT HAL_INS_MPU60XX_I2C
+IMU Invensense I2C:0:0x68 ROTATION_NONE
+BARO BMP280 I2C:0:0x76
+BARO BMP280 I2C:0:0x77
+define AP_COMPASS_PROBING_ENABLED 1
+
+define HAL_ESP32_RMT_RX_PIN_NUMBER GPIO_NUM_14
+define HAL_ESP32_RCIN GPIO_NUM_14
+
+ESP32_RCOUT GPIO_NUM_11
+ESP32_RCOUT GPIO_NUM_10
+ESP32_RCOUT GPIO_NUM_9
+ESP32_RCOUT GPIO_NUM_8
+
+# UART0 for wired MAVLink via the board's UART bridge. UART1 for GNSS.
+ESP32_SERIAL UART_NUM_0 GPIO_NUM_44 GPIO_NUM_43
+ESP32_SERIAL UART_NUM_1 GPIO_NUM_17 GPIO_NUM_18
+
+# SERIAL1 is the optional Wi-Fi driver. SERIAL2 has no UART2 pin assignment.
+define DEFAULT_SERIAL1_PROTOCOL SerialProtocol_None
+define DEFAULT_SERIAL2_PROTOCOL SerialProtocol_None
+define DEFAULT_SERIAL4_PROTOCOL SerialProtocol_None
+
+define HAVE_FILESYSTEM_SUPPORT 1
+define HAL_OS_POSIX_IO 1
+define LOGGER_MAVLINK_SUPPORT 1
+define HAL_LOGGING_BACKENDS_DEFAULT 2
