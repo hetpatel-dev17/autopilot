@@ -2,6 +2,8 @@
 
 This is a bench port for the OceanLabz dual-USB ESP32-S3 WROOM camera carrier shown in the kit listing. The board exposes the GPIOs in the table. The prototype reuses pins associated with camera functions on this board family, so disconnect the camera ribbon and external kit accessories while power is off. Leave the microSD slot empty. Use the port marked USB-UART for telemetry. The companion hardware definition uses the stock ArduCopter flight modes and MAVLink. The exact WROOM suffix, sensor identities, wiring and firmware build still require verification.
 
+[First USB bench test with MPU6050 and buzzer](bench-test.md)
+
 ## Bench wiring
 
 | Function | Reference GPIO | Verify on the hardware |

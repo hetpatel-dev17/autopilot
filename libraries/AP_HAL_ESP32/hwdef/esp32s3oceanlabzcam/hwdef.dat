@@ -10,6 +10,12 @@ IMU Invensense I2C:0:0x68 ROTATION_NONE
 BARO BMP280 I2C:0:0x76
 BARO BMP280 I2C:0:0x77
 define AP_COMPASS_PROBING_ENABLED 1
+# Allow the MPU-only bench setup to boot without a pressure sensor.
+define HAL_BARO_ALLOW_INIT_NO_BARO 1
+
+# Active-high GPIO signal for an external active-buzzer driver.
+define AP_NOTIFY_BUZZER_ENABLED 1
+define HAL_BUZZER_PIN 4
 
 define HAL_ESP32_RMT_RX_PIN_NUMBER GPIO_NUM_14
 define HAL_ESP32_RCIN GPIO_NUM_14
