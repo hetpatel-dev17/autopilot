@@ -18,7 +18,7 @@ The IMU definition assumes ROTATION_NONE. Confirm attitude direction on Mission 
 
 ## Build the OceanLabz bench target
 
-Use ArduPilot commit caa5f0d2725b1f1ccffce2c209bc8199f9502a62 as the reference. In a Linux or WSL checkout, use the upstream build prerequisites and ESP-IDF 5.3 setup. Copy the [hardware definition](libraries/AP_HAL_ESP32/hwdef/esp32s3oceanlabzcam/hwdef.dat) into the same relative path in the upstream checkout, then run the following commands.
+Use ArduPilot commit caa5f0d2725b1f1ccffce2c209bc8199f9502a62 as the reference. In a Linux or WSL checkout, use the upstream build prerequisites and ESP-IDF 5.3 setup. Copy the [hardware definition](libraries/AP_HAL_ESP32/hwdef/esp32s3oceanlabzcam/hwdef.dat) into the same relative path in the upstream checkout, apply [the ESP32 startup and LED patch](patches/esp32-startup-and-leds.patch) with git apply from the upstream checkout, then run the following commands.
 
 ```bash
 ./waf configure
@@ -26,7 +26,11 @@ Use ArduPilot commit caa5f0d2725b1f1ccffce2c209bc8199f9502a62 as the reference. 
 ./waf copter
 ```
 
-The upstream hardware-definition generator accepted this file and generated the expected IMU, barometer, receiver and UART entries. Compilation, flashing and physical sensor checks are pending. Start with USB/serial telemetry and the ESCs disconnected.
+The initial build flashed and started on COM15 at 115200, then stalled during parameter migration before sending a MAVLink heartbeat. The patch corrects ESP32 nonblocking semaphore ownership and adds LED notifications. Its effect on the startup stall and the LED behavior still require a rebuild and hardware verification.
+
+## Onboard indicators
+
+The firmware maps the IO2 LED to ArduPilot's single status LED and the GPIO48 addressable RGB LED to ArduPilot's RGB notification patterns. The RGB backend uses RMT transmit channel 0, while the ESP32-S3 PPM input uses RMT receive channel 4. LED polarity and color order still need a check on the board. The ON, TX and RX indicators serve as power and serial activity indicators.
 
 ## Mission Planner workflow
 

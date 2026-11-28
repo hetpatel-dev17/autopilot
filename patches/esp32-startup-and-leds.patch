@@ -1,0 +1,117 @@
+diff --git a/libraries/AP_HAL_ESP32/Semaphores.cpp b/libraries/AP_HAL_ESP32/Semaphores.cpp
+index cd4189c..bf33d18 100644
+--- a/libraries/AP_HAL_ESP32/Semaphores.cpp
++++ b/libraries/AP_HAL_ESP32/Semaphores.cpp
+@@ -61,12 +61,7 @@ void Semaphore::take_blocking()
+ 
+ bool Semaphore::take_nonblocking()
+ {
+-    bool ok = xSemaphoreTakeRecursive((QueueHandle_t)handle, 0) == pdTRUE;
+-    if (ok) {
+-        give();
+-    }
+-
+-    return ok;
++    return xSemaphoreTakeRecursive((QueueHandle_t)handle, 0) == pdTRUE;
+ }
+ 
+ bool Semaphore::check_owner()
+diff --git a/libraries/AP_Notify/AP_Notify.cpp b/libraries/AP_Notify/AP_Notify.cpp
+index 94605a6..797b709 100644
+--- a/libraries/AP_Notify/AP_Notify.cpp
++++ b/libraries/AP_Notify/AP_Notify.cpp
+@@ -25,6 +25,10 @@
+ #include "PCA9685LED_I2C.h"
+ #include "NavigatorLED.h"
+ #include "NeoPixel.h"
++#if defined(HAL_ESP32_STATUS_RGB_PIN)
++#include "ESP32StatusRGB.h"
++#endif
++
+ #include "NCP5623.h"
+ #include "OreoLED_I2C.h"
+ #include "RCOutputRGBLed.h"
+@@ -282,6 +286,9 @@ void AP_Notify::add_backends(void)
+ #endif
+ #if AP_NOTIFY_GPIO_LED_1_ENABLED
+                 ADD_BACKEND(NEW_NOTHROW GPIO_LED_1());
++#endif
++#if defined(HAL_ESP32_STATUS_RGB_PIN)
++                ADD_BACKEND(NEW_NOTHROW ESP32StatusRGB());
+ #endif
+                 break;
+ #if AP_NOTIFY_TOSHIBALED_ENABLED
+diff --git a/libraries/AP_Notify/ESP32StatusRGB.cpp b/libraries/AP_Notify/ESP32StatusRGB.cpp
+new file mode 100644
+index 0000000..a706d2e
+--- /dev/null
++++ b/libraries/AP_Notify/ESP32StatusRGB.cpp
+@@ -0,0 +1,47 @@
++/*
++ * SPDX-License-Identifier: GPL-3.0-or-later
++ */
++#include "AP_Notify_config.h"
++
++#if defined(HAL_ESP32_STATUS_RGB_PIN)
++#include "ESP32StatusRGB.h"
++#include "driver/rmt.h"
++
++namespace {
++constexpr rmt_channel_t led_channel = RMT_CHANNEL_0;
++}
++
++bool ESP32StatusRGB::init()
++{
++    rmt_config_t config = RMT_DEFAULT_CONFIG_TX(
++        static_cast<gpio_num_t>(HAL_ESP32_STATUS_RGB_PIN), led_channel);
++    config.clk_div = 4; // 20 MHz with the 80 MHz APB clock
++    config.tx_config.idle_output_en = true;
++    config.tx_config.idle_level = RMT_IDLE_LEVEL_LOW;
++    if (rmt_config(&config) != ESP_OK ||
++        rmt_driver_install(led_channel, 0, 0) != ESP_OK) {
++        return false;
++    }
++    return hw_set_rgb(0, 0, 0);
++}
++
++bool ESP32StatusRGB::hw_set_rgb(uint8_t red, uint8_t green, uint8_t blue)
++{
++    const uint8_t grb[] { green, red, blue };
++    rmt_item32_t waveform[25]{};
++    unsigned index = 0;
++    for (const uint8_t byte : grb) {
++        for (uint8_t mask = 0x80; mask != 0; mask >>= 1) {
++            const bool one = (byte & mask) != 0;
++            waveform[index].level0 = 1;
++            waveform[index].duration0 = one ? 16 : 8;
++            waveform[index].duration1 = one ? 9 : 17;
++            index++;
++        }
++    }
++    // Latch the frame with 300 microseconds low.
++    waveform[index].duration0 = 3000;
++    waveform[index].duration1 = 3000;
++    return rmt_write_items(led_channel, waveform, index + 1, true) == ESP_OK;
++}
++#endif
+diff --git a/libraries/AP_Notify/ESP32StatusRGB.h b/libraries/AP_Notify/ESP32StatusRGB.h
+new file mode 100644
+index 0000000..860e123
+--- /dev/null
++++ b/libraries/AP_Notify/ESP32StatusRGB.h
+@@ -0,0 +1,15 @@
++/*
++ * SPDX-License-Identifier: GPL-3.0-or-later
++ */
++#pragma once
++
++#include "RGBLed.h"
++
++class ESP32StatusRGB : public RGBLed {
++public:
++    ESP32StatusRGB() : RGBLed(0, 64, 24, 8) {}
++    bool init() override;
++
++protected:
++    bool hw_set_rgb(uint8_t red, uint8_t green, uint8_t blue) override;
++};
